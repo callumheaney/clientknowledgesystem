@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\LoginCodeController;
+use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\Portal;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +14,9 @@ Route::middleware('guest')->group(function () {
     Route::post('login/verify', [LoginCodeController::class, 'verify'])->middleware('throttle:10,1')->name('login.check');
     Route::post('login/password', [LoginCodeController::class, 'password'])->middleware('throttle:10,1')->name('login.password');
 });
+
+// Guide images (public, addressed by unguessable uuid).
+Route::get('media/{media}/{filename?}', MediaFileController::class)->name('media.show');
 
 Route::post('logout', [LoginCodeController::class, 'destroy'])->middleware('auth')->name('logout');
 
@@ -46,6 +50,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('guides/preview', [Admin\GuideController::class, 'preview'])->name('guides.preview');
     Route::resource('guides', Admin\GuideController::class)->except('show');
     Route::post('guides/{guide}/revisions/{revision}/restore', [Admin\GuideController::class, 'restore'])->name('guides.restore');
+
+    Route::get('media', [Admin\MediaController::class, 'index'])->name('media.index');
+    Route::post('media', [Admin\MediaController::class, 'store'])->middleware('throttle:120,1')->name('media.store');
+    Route::put('media/{media}', [Admin\MediaController::class, 'update'])->name('media.update');
+    Route::delete('media/{media}', [Admin\MediaController::class, 'destroy'])->name('media.destroy');
 
     Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings');
     Route::post('settings/admins', [Admin\SettingsController::class, 'storeAdmin'])->name('settings.admins.store');

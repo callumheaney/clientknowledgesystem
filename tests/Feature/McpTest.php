@@ -90,7 +90,7 @@ class McpTest extends TestCase
         $this->rpc('/mcp/admin', 'tools/list')->assertForbidden();
 
         Passport::actingAs($kb['admin'], ['mcp:use']);
-        $this->rpc('/mcp/admin', 'tools/list')->assertOk()->assertJsonCount(17, 'result.tools');
+        $this->rpc('/mcp/admin', 'tools/list')->assertOk()->assertJsonCount(19, 'result.tools');
     }
 
     public function test_admins_can_create_and_update_guides_over_mcp(): void

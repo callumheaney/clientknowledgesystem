@@ -69,8 +69,15 @@ php artisan migrate
 {% embed url="https://www.youtube.com/watch?v=VIDEO_ID" %}
 YouTube and Vimeo URLs play inline; other URLs show as a link card.
 
+### Images and GIFs
+Screenshots make guides much easier to follow. Upload each image with the `upload-image` tool (or under Admin → Media) and paste the Markdown it returns on its own line, right after the step it illustrates:
+
+![The Saved Templates list](https://kb.example.com/media/…/saved-templates.png)
+
+Use GIFs for short click-throughs. Write alt text that says what the picture shows.
+
 ### Also supported
-Tables, images `![alt](https://…)`, task lists, links, inline `code`.
+Tables, task lists, links, inline `code`.
 
 Raw HTML is not rendered (it's shown as text), so use the blocks above instead.
 MD);

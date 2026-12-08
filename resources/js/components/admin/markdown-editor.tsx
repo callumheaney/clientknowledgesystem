@@ -8,8 +8,25 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ACCEPTED_IMAGES, imagesFrom, uploadImage } from '@/lib/upload-image';
 import { cn } from '@/lib/utils';
-import { Bold, Code2, Columns2, Eye, Heading2, Heading3, Italic, Link2, List, ListOrdered, Loader2, PencilLine, Plus, Quote } from 'lucide-react';
+import {
+    Bold,
+    Code2,
+    Columns2,
+    Eye,
+    Heading2,
+    Heading3,
+    ImagePlus,
+    Italic,
+    Link2,
+    List,
+    ListOrdered,
+    Loader2,
+    PencilLine,
+    Plus,
+    Quote,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 type Mode = 'write' | 'split' | 'preview';
@@ -47,6 +64,9 @@ export function MarkdownEditor({ value, onChange, onSave }: { value: string; onC
     const [mode, setMode] = useState<Mode>('split');
     const [html, setHtml] = useState('');
     const [loading, setLoading] = useState(false);
+    const [uploading, setUploading] = useState(0);
+    const [uploadError, setUploadError] = useState<string | null>(null);
+    const fileInput = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (mode === 'write') return;
@@ -115,6 +135,42 @@ export function MarkdownEditor({ value, onChange, onSave }: { value: string; onC
             return { text: `${lead}${snippet}\n` };
         });
 
+    // Upload images and insert their Markdown where the cursor is, one per line.
+    const insertImages = async (files: File[]) => {
+        if (files.length === 0) return;
+        setUploadError(null);
+        setUploading((n) => n + files.length);
+
+        const tags: string[] = [];
+        for (const file of files) {
+            try {
+                tags.push((await uploadImage(file)).markdown);
+            } catch (error) {
+                setUploadError((error as Error).message);
+            } finally {
+                setUploading((n) => n - 1);
+            }
+        }
+
+        if (tags.length > 0) insertBlock(tags.join('\n\n'));
+    };
+
+    const onPaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+        const files = imagesFrom(event.clipboardData?.files);
+        if (files.length > 0) {
+            event.preventDefault();
+            insertImages(files);
+        }
+    };
+
+    const onDrop = (event: React.DragEvent<HTMLTextAreaElement>) => {
+        const files = imagesFrom(event.dataTransfer?.files);
+        if (files.length > 0) {
+            event.preventDefault();
+            insertImages(files);
+        }
+    };
+
     const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
         const mod = event.metaKey || event.ctrlKey;
         if (mod && event.key === 'b') {
@@ -145,6 +201,7 @@ export function MarkdownEditor({ value, onChange, onSave }: { value: string; onC
         { icon: List, label: 'Bulleted list', run: () => linePrefix('- ') },
         { icon: ListOrdered, label: 'Numbered list', run: () => linePrefix('1. ') },
         { icon: Quote, label: 'Quote', run: () => linePrefix('> ') },
+        { icon: ImagePlus, label: 'Upload image (or paste / drop one)', run: () => fileInput.current?.click() },
     ];
 
     const groups = [...new Set(BLOCKS.map((b) => b.group))];
@@ -164,6 +221,28 @@ export function MarkdownEditor({ value, onChange, onSave }: { value: string; onC
                         <tool.icon className="size-4" />
                     </button>
                 ))}
+                <input
+                    ref={fileInput}
+                    type="file"
+                    accept={ACCEPTED_IMAGES}
+                    multiple
+                    className="sr-only"
+                    aria-label="Upload image"
+                    onChange={(e) => {
+                        insertImages(imagesFrom(e.target.files));
+                        e.target.value = '';
+                    }}
+                />
+                {uploading > 0 && (
+                    <span className="text-muted-foreground flex items-center gap-1 px-1 text-xs">
+                        <Loader2 className="size-3.5 animate-spin" /> Uploading…
+                    </span>
+                )}
+                {uploadError && (
+                    <button type="button" onClick={() => setUploadError(null)} className="px-1 text-xs text-red-600" title="Dismiss">
+                        {uploadError}
+                    </button>
+                )}
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs">
@@ -216,6 +295,8 @@ export function MarkdownEditor({ value, onChange, onSave }: { value: string; onC
                         value={value}
                         onChange={(e) => onChange(e.target.value)}
                         onKeyDown={onKeyDown}
+                        onPaste={onPaste}
+                        onDrop={onDrop}
                         spellCheck
                         placeholder={'Write your guide in Markdown…\n\n## A section heading\n\n1. First step\n2. Second step'}
                         className={cn(

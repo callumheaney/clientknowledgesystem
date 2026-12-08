@@ -259,8 +259,15 @@
 
 .kb-prose img {
     max-width: 100%;
+    height: auto;
     border-radius: 0.75rem;
     border: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
+    cursor: zoom-in;
+}
+
+.kb-prose a img {
+    cursor: pointer;
 }
 
 .kb-prose :not(pre) > code {

@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { Building2, ExternalLink, FileText, FolderTree, LayoutGrid, Settings } from 'lucide-react';
+import { Building2, ExternalLink, FileText, FolderTree, Images, LayoutGrid, Settings } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -12,6 +12,7 @@ const mainNavItems: NavItem[] = [
     { title: 'Guides', url: '/admin/guides', icon: FileText },
     { title: 'Collections', url: '/admin/collections', icon: FolderTree },
     { title: 'Organisations', url: '/admin/organisations', icon: Building2 },
+    { title: 'Media', url: '/admin/media', icon: Images },
     { title: 'Settings & MCP', url: '/admin/settings', icon: Settings },
 ];
 

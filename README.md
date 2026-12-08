@@ -17,6 +17,7 @@ Built with Laravel 13, Inertia 2, React 19, Tailwind 4, Laravel MCP and Laravel 
 - Collections (sidebar sections) shared with one or more organisations. A guide is visible to an organisation only when it's published and in a collection shared with that organisation.
 - Guide editor: Markdown with a toolbar, block inserter, live split preview, draft/published switch, nesting, and full revision history with restore. Edits made over MCP are marked in the history.
 - "Viewing as" switcher to preview the portal exactly as any organisation sees it.
+- Media: upload screenshots and GIFs (drag and drop, or paste/drop/upload straight into the guide editor) and copy their Markdown. Images are stored in the database, so they survive redeploys without object storage, and served from `/media/{uuid}/{filename}` (public, unguessable URLs, cached for a year). Clicking an image in a guide zooms it.
 - Dashboard with recent edits (including AI edits) and reader feedback.
 - Settings: Postmark email delivery (with a test send), admins, your own password, and admin MCP tokens.
 
@@ -57,7 +58,7 @@ When Postmark is off, the `MAIL_*` values in `.env` are used. If you run a queue
 | Server | URL | Who | Tools |
 |---|---|---|---|
 | AIC Technologies Client Knowledge Base System MCP | `/mcp` | Clients who have switched MCP on (and whose organisation allows it) | `search-guides`, `list-guides`, `get-guide` (read-only, scoped to their organisation, published guides only) |
-| AIC Technologies Client Knowledge Base System MCP (Admin) | `/mcp/admin` | Admins | `get-authoring-guide`, `list-organisations`, `get-organisation`, `create-organisation`, `update-organisation`, `add-contact`, `remove-contact`, `list-collections`, `create-collection`, `update-collection`, `delete-collection`, `list-guides`, `search-guides`, `get-guide`, `create-guide`, `update-guide`, `delete-guide` |
+| AIC Technologies Client Knowledge Base System MCP (Admin) | `/mcp/admin` | Admins | `get-authoring-guide`, `list-organisations`, `get-organisation`, `create-organisation`, `update-organisation`, `add-contact`, `remove-contact`, `list-collections`, `create-collection`, `update-collection`, `delete-collection`, `list-guides`, `search-guides`, `get-guide`, `create-guide`, `update-guide`, `delete-guide`, `upload-image`, `list-images` |
 
 The display name comes from `MCP_SERVER_NAME` (config/brand.php).
 
