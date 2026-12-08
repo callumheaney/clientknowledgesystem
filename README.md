@@ -100,7 +100,7 @@ With `MAIL_MAILER=log`, login codes appear in `storage/logs/laravel.log`. Sign i
    - `APP_URL` (your real domain; MCP and OAuth URLs are built from it), `APP_TIMEZONE`
    - Email can be set up in the admin afterwards (Settings → Email). Until then, `MAIL_MAILER=log` is fine.
    - `ADMIN_EMAIL`, `ADMIN_NAME`
-   - `PASSPORT_PRIVATE_KEY` and `PASSPORT_PUBLIC_KEY`: run `php artisan passport:keys` locally and paste the contents of `storage/oauth-private.key` and `storage/oauth-public.key`. Keep these stable: changing them signs everyone out of their AI apps.
+   - `PASSPORT_PRIVATE_KEY` and `PASSPORT_PUBLIC_KEY` (**required for MCP sign-in**; without them, connecting an AI app fails). Run `php artisan kb:passport-keys --generate` (locally or in Cloud's Commands tab) and paste the two single-line values it prints. Keep them stable: changing them signs everyone out of their AI apps. Check them any time with `php artisan kb:passport-keys`; problems also show as a warning in Admin → Settings → MCP.
 3. Build commands: `composer install --no-dev --optimize-autoloader` and `npm ci && npm run build`.
 4. Deploy commands: `php artisan migrate --force` then `php artisan db:seed --force` (safe to re-run; it only creates the admin and the personal access client if they're missing).
 5. Create your admin in the environment's **Commands** tab (or `cloud command:run` with the Laravel Cloud CLI). Prompts don't work there, so put everything on one line:

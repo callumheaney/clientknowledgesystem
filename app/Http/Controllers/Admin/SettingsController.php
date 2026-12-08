@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\MailSettings;
 use App\Support\McpTokens;
+use App\Support\PassportKeys;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -22,6 +23,7 @@ class SettingsController extends Controller
                 'admin_url' => route('mcp.admin'),
                 'client_url' => route('mcp.client'),
                 'tokens' => McpTokens::list($request->user(), 'admin'),
+                'keys' => PassportKeys::status(),
             ],
             'mail' => MailSettings::forAdmin(),
             'hasPassword' => $request->user()->hasPassword(),

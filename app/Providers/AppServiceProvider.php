@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Support\MailSettings;
 use App\Support\Markdown\MarkdownRenderer;
 use App\Support\McpTokens;
+use App\Support\PassportKeys;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Vite;
@@ -23,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        // Repair Passport keys pasted into environment variables with damaged line breaks.
+        PassportKeys::normalizeConfig();
 
         $this->configureMail();
 

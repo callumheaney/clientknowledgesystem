@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class LoginCodeController extends Controller
 {
@@ -82,7 +83,7 @@ class LoginCodeController extends Controller
         ]);
     }
 
-    public function verify(Request $request): RedirectResponse
+    public function verify(Request $request): SymfonyResponse
     {
         $data = $request->validate(['code' => ['required', 'string']]);
         $email = $request->session()->get('login.email');
@@ -119,14 +120,31 @@ class LoginCodeController extends Controller
         $request->session()->forget('login.email');
         $request->session()->regenerate();
 
-        return redirect()->intended($user->isAdmin() ? route('admin.dashboard') : route('home'));
+        return $this->redirectAfterLogin($request, $user->isAdmin() ? route('admin.dashboard') : route('home'));
+    }
+
+    /**
+     * Send the user where they were going. An AI app's OAuth authorisation needs a full
+     * page load rather than an Inertia visit, because approving it redirects to the app's
+     * own domain (and may do so straight away if they've approved it before).
+     */
+    private function redirectAfterLogin(Request $request, string $default): SymfonyResponse
+    {
+        $intended = $request->session()->pull('url.intended', $default);
+        $path = parse_url($intended, PHP_URL_PATH) ?? '';
+
+        if (str_starts_with($path, '/oauth/')) {
+            return Inertia::location($intended);
+        }
+
+        return redirect()->to($intended);
     }
 
     /**
      * Password sign-in, for admins who have set a password (`php artisan kb:admin`).
      * Useful before email is set up, or if email is down.
      */
-    public function password(Request $request): RedirectResponse
+    public function password(Request $request): SymfonyResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255'],
@@ -161,7 +179,7 @@ class LoginCodeController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('admin.dashboard'));
+        return $this->redirectAfterLogin($request, route('admin.dashboard'));
     }
 
     public function destroy(Request $request): RedirectResponse

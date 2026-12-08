@@ -106,4 +106,18 @@ class AdminPasswordTest extends TestCase
         $this->assertFalse($other->fresh()->isAdmin());
         $this->assertFalse($other->fresh()->hasPassword());
     }
+
+    public function test_signing_in_from_an_ai_app_returns_to_the_authorisation_with_a_full_page_load(): void
+    {
+        $this->artisan('kb:admin', ['email' => 'admin@example.com', '--name' => 'Admin', '--password' => 'a-long-enough-password', '--no-interaction' => true]);
+
+        $authorize = url('/oauth/authorize?client_id=abc&response_type=code');
+
+        // Inertia request, as sent by the sign-in page.
+        $this->withSession(['url.intended' => $authorize])
+            ->withHeaders(['X-Inertia' => 'true'])
+            ->post('/login/password', ['email' => 'admin@example.com', 'password' => 'a-long-enough-password'])
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location', $authorize);
+    }
 }

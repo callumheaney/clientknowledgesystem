@@ -2,10 +2,12 @@
 
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Support\PassportKeys;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -28,5 +30,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => route('home'));
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Missing or unreadable Passport keys break AI-app (MCP) sign-in with a bare 500.
+        // Explain what's wrong instead; the details are in Admin → Settings → MCP.
+        $exceptions->render(function (LogicException $e, Request $request) {
+            if (! $request->is('oauth/*') || ! str_contains($e->getMessage(), 'key')) {
+                return null;
+            }
+
+            report($e);
+
+            return response()->view('errors.oauth-keys', ['status' => PassportKeys::status()], 503);
+        });
     })->create();

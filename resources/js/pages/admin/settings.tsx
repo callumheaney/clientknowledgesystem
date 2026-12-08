@@ -10,7 +10,7 @@ import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { type McpToken, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Bot, CheckCircle2, CircleDashed, KeyRound, Mail, Send, Trash2, UserPlus, Users } from 'lucide-react';
+import { AlertTriangle, Bot, CheckCircle2, CircleDashed, KeyRound, Mail, Send, Trash2, UserPlus, Users } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 interface MailSettings {
@@ -27,7 +27,7 @@ interface MailSettings {
 
 interface Props {
     admins: { id: number; name: string; email: string; last_login_at?: string | null }[];
-    mcp: { admin_url: string; client_url: string; tokens: McpToken[] };
+    mcp: { admin_url: string; client_url: string; tokens: McpToken[]; keys: { ok: boolean; source: string; message: string } };
     mail: MailSettings;
     hasPassword: boolean;
 }
@@ -379,9 +379,40 @@ function Password({ hasPassword }: { hasPassword: boolean }) {
     );
 }
 
+function KeysWarning({ message }: { message: string }) {
+    const parts = message.split('`');
+
+    return (
+        <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm dark:border-red-900 dark:bg-red-950/40">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600" />
+            <div className="space-y-2">
+                <p className="font-medium">AI apps can't sign in (they get an error when connecting)</p>
+                <p>
+                    {parts.map((part, i) =>
+                        i % 2 === 1 ? (
+                            <code key={i} className="text-xs">
+                                {part}
+                            </code>
+                        ) : (
+                            part
+                        ),
+                    )}
+                </p>
+                <p className="text-muted-foreground">
+                    On Laravel Cloud, run <code className="text-xs">php artisan kb:passport-keys --generate</code> in the Commands tab, add the two
+                    lines it prints to the environment variables, then redeploy. <code className="text-xs">php artisan kb:passport-keys</code> checks
+                    them.
+                </p>
+            </div>
+        </div>
+    );
+}
+
 function Mcp({ mcp }: { mcp: Props['mcp'] }) {
     return (
         <div className="space-y-6">
+            {!mcp.keys.ok && <KeysWarning message={mcp.keys.message} />}
+
             <Panel
                 title={
                     <span className="flex items-center gap-2">
@@ -452,6 +483,7 @@ export default function AdminSettings({ admins, mcp, mail, hasPassword }: Props)
                         </TabsTrigger>
                         <TabsTrigger value="mcp">
                             <Bot /> MCP
+                            {!mcp.keys.ok && <AlertTriangle className="text-red-600" aria-label="Needs attention" />}
                         </TabsTrigger>
                     </TabsList>
 
