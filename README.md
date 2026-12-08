@@ -100,4 +100,5 @@ Covers the email-code login (expiry, reuse, lockout, rate limits), organisation 
 - `app/Services/GuideWriter.php`: creating and updating guides with revisions, shared by the admin and the admin MCP server
 - `app/Support/Markdown/`: Markdown renderer and code blocks
 - `app/Mcp/`: MCP servers and tools; routes in `routes/ai.php`
+- `public/images/brand/`, `config/brand.php`: AIC Technologies logos (colour, white for dark mode, square mark) and the favicon
 - `resources/js/pages/portal`, `resources/js/pages/admin`: the two UIs

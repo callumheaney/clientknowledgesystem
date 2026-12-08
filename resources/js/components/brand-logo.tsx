@@ -5,8 +5,8 @@ import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 /**
- * The provider's logo (AIC Technologies by default, see config/brand.php).
- * It's designed for light backgrounds, so in dark mode it's rendered in white.
+ * The provider's logo (AIC Technologies, bundled in public/images/brand; see config/brand.php).
+ * The colour logo shows on light backgrounds and the white logo in dark mode.
  */
 export function BrandLogo({ className }: { className?: string }) {
     const { brand } = usePage<SharedData>().props;
@@ -21,12 +21,36 @@ export function BrandLogo({ className }: { className?: string }) {
         );
     }
 
+    if (!brand.logo_dark) {
+        return (
+            <img
+                src={brand.logo}
+                alt={brand.name}
+                onError={() => setFailed(true)}
+                className={cn('h-8 w-auto object-contain dark:brightness-0 dark:invert', className)}
+            />
+        );
+    }
+
     return (
-        <img
-            src={brand.logo}
-            alt={brand.name}
-            onError={() => setFailed(true)}
-            className={cn('h-8 w-auto object-contain dark:brightness-0 dark:invert', className)}
-        />
+        <>
+            <img
+                src={brand.logo}
+                alt={brand.name}
+                onError={() => setFailed(true)}
+                className={cn('h-8 w-auto object-contain dark:hidden', className)}
+            />
+            <img src={brand.logo_dark} alt={brand.name} className={cn('hidden h-8 w-auto object-contain dark:block', className)} />
+        </>
+    );
+}
+
+export function BrandMark({ className }: { className?: string }) {
+    const { brand } = usePage<SharedData>().props;
+
+    return brand.mark ? (
+        <img src={brand.mark} alt={brand.name} className={cn('size-8 object-contain', className)} />
+    ) : (
+        <AppLogoIcon className={className} />
     );
 }

@@ -37,6 +37,8 @@ export interface NavItem {
 export interface Brand {
     name: string;
     logo?: string | null;
+    logo_dark?: string | null;
+    mark?: string | null;
     url?: string | null;
 }
 
