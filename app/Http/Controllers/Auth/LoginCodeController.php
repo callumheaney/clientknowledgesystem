@@ -23,7 +23,8 @@ class LoginCodeController extends Controller
     public function create(Request $request): Response
     {
         return Inertia::render('auth/login', [
-            'status' => $request->session()->get('status'),
+            'step' => 'email',
+            'email' => $request->session()->get('login.email'),
         ]);
     }
 
@@ -72,7 +73,10 @@ class LoginCodeController extends Controller
             return to_route('login');
         }
 
-        return Inertia::render('auth/verify', [
+        // Same page component as the email step, so the card stays mounted and the
+        // client can slide from one panel to the other.
+        return Inertia::render('auth/login', [
+            'step' => 'code',
             'email' => $request->session()->get('login.email'),
         ]);
     }
