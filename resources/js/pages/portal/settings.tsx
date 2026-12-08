@@ -34,7 +34,7 @@ function Section({ title, description, children }: { title: string; description?
 }
 
 export default function Settings({ mcp }: Props) {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, brand } = usePage<SharedData>().props;
     const profile = useForm({ name: auth.user.name });
 
     const saveProfile = (event: FormEvent) => {
@@ -117,7 +117,8 @@ export default function Settings({ mcp }: Props) {
                             {mcp.enabled && (
                                 <McpConnect
                                     serverUrl={mcp.url}
-                                    serverName="Knowledge Base"
+                                    serverName={brand.mcp_name}
+                                    cliName="aic-knowledge-base"
                                     tokens={mcp.tokens}
                                     createTokenUrl={route('settings.tokens.store')}
                                     revokeTokenUrl={(id) => route('settings.tokens.destroy', id)}

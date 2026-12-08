@@ -7,10 +7,8 @@ use App\Mcp\Tools\Client\ListGuides;
 use App\Mcp\Tools\Client\SearchGuides;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
-use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
 
-#[Name('Knowledge Base')]
 #[Version('1.0.0')]
 #[Instructions(<<<'TXT'
 This server gives read-only access to the user's organisation knowledge base: how-to guides and documentation written for them by their web/IT provider.
@@ -21,6 +19,11 @@ Answer from the guides, quote steps accurately, and link to the guide's URL so t
 TXT)]
 class KnowledgeBaseServer extends Server
 {
+    protected function boot(): void
+    {
+        $this->name = (string) config('brand.mcp_name');
+    }
+
     protected array $tools = [
         SearchGuides::class,
         ListGuides::class,

@@ -15,10 +15,8 @@ use App\Mcp\Tools\Admin\UpdateCollection;
 use App\Mcp\Tools\Admin\UpdateGuide;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
-use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
 
-#[Name('Knowledge Base Admin')]
 #[Version('1.0.0')]
 #[Instructions(<<<'TXT'
 Admin access to the client knowledge base: write and maintain the guides clients see.
@@ -38,6 +36,11 @@ Every change is saved as a revision the admin can restore from the web backend.
 TXT)]
 class AdminServer extends Server
 {
+    protected function boot(): void
+    {
+        $this->name = config('brand.mcp_name').' (Admin)';
+    }
+
     protected array $tools = [
         GetAuthoringGuide::class,
         ListOrganisations::class,

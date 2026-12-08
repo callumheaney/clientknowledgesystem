@@ -44,6 +44,8 @@ export function CopyField({ value, label, multiline = false }: { value: string; 
 interface McpConnectProps {
     serverUrl: string;
     serverName: string;
+    /** Short identifier for the Claude Code command and JSON config. */
+    cliName?: string;
     tokens: McpToken[];
     createTokenUrl: string;
     revokeTokenUrl: (id: string) => string;
@@ -51,7 +53,13 @@ interface McpConnectProps {
     oauthNote?: string;
 }
 
-export function McpConnect({ serverUrl, serverName, tokens, createTokenUrl, revokeTokenUrl, oauthNote }: McpConnectProps) {
+export function McpConnect({ serverUrl, serverName, cliName, tokens, createTokenUrl, revokeTokenUrl, oauthNote }: McpConnectProps) {
+    const slug =
+        cliName ??
+        serverName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
     const { flash } = usePage<SharedData>().props;
     const form = useForm({ name: '' });
     const newToken = flash.token ?? null;
@@ -96,14 +104,14 @@ export function McpConnect({ serverUrl, serverName, tokens, createTokenUrl, revo
                 </TabsContent>
                 <TabsContent value="code" className="mt-3 space-y-3 text-sm">
                     <p className="text-muted-foreground">Sign in through the browser (recommended):</p>
-                    <CopyField value={`claude mcp add --transport http ${serverName.toLowerCase().replace(/\s+/g, '-')} ${serverUrl}`} />
+                    <CopyField value={`claude mcp add --transport http ${slug} ${serverUrl}`} />
                     <p className="text-muted-foreground">
                         Then run <code className="bg-muted rounded px-1">/mcp</code> in Claude Code and choose Authenticate. Or use a token from
                         below:
                     </p>
                     <CopyField
                         multiline
-                        value={`claude mcp add --transport http ${serverName.toLowerCase().replace(/\s+/g, '-')} ${serverUrl} \\\n  --header "Authorization: Bearer ${exampleToken}"`}
+                        value={`claude mcp add --transport http ${slug} ${serverUrl} \\\n  --header "Authorization: Bearer ${exampleToken}"`}
                     />
                 </TabsContent>
                 <TabsContent value="other" className="mt-3 space-y-3 text-sm">
@@ -115,7 +123,7 @@ export function McpConnect({ serverUrl, serverName, tokens, createTokenUrl, revo
                         value={JSON.stringify(
                             {
                                 mcpServers: {
-                                    [serverName.toLowerCase().replace(/\s+/g, '-')]: {
+                                    [slug]: {
                                         type: 'http',
                                         url: serverUrl,
                                         headers: { Authorization: `Bearer ${exampleToken}` },

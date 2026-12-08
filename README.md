@@ -56,8 +56,10 @@ When Postmark is off, the `MAIL_*` values in `.env` are used. If you run a queue
 
 | Server | URL | Who | Tools |
 |---|---|---|---|
-| Knowledge Base | `/mcp` | Clients who have switched MCP on (and whose organisation allows it) | `search-guides`, `list-guides`, `get-guide` (read-only, scoped to their organisation, published guides only) |
-| Knowledge Base Admin | `/mcp/admin` | Admins | `get-authoring-guide`, `list-organisations`, `list-collections`, `create-collection`, `update-collection`, `list-guides`, `search-guides`, `get-guide`, `create-guide`, `update-guide`, `delete-guide` |
+| AIC Technologies Client Knowledge Base System MCP | `/mcp` | Clients who have switched MCP on (and whose organisation allows it) | `search-guides`, `list-guides`, `get-guide` (read-only, scoped to their organisation, published guides only) |
+| AIC Technologies Client Knowledge Base System MCP (Admin) | `/mcp/admin` | Admins | `get-authoring-guide`, `list-organisations`, `list-collections`, `create-collection`, `update-collection`, `list-guides`, `search-guides`, `get-guide`, `create-guide`, `update-guide`, `delete-guide` |
+
+The display name comes from `MCP_SERVER_NAME` (config/brand.php).
 
 Both accept:
 - **OAuth 2.1 with dynamic client registration**, for Claude.ai / Claude Desktop custom connectors and Claude Code. The user signs in with their email code and approves access.
@@ -67,10 +69,10 @@ Guides created over MCP are drafts unless the AI is asked to publish them.
 
 ```bash
 # Claude Code, signing in through the browser (then run /mcp and choose Authenticate)
-claude mcp add --transport http kb-admin https://your-domain/mcp/admin
+claude mcp add --transport http aic-kb-admin https://your-domain/mcp/admin
 
 # or with a token
-claude mcp add --transport http kb-admin https://your-domain/mcp/admin --header "Authorization: Bearer TOKEN"
+claude mcp add --transport http aic-kb-admin https://your-domain/mcp/admin --header "Authorization: Bearer TOKEN"
 ```
 
 OAuth redirects are limited to the domains in `MCP_REDIRECT_DOMAINS` (Claude and localhost by default) and the schemes in `MCP_CUSTOM_SCHEMES`.

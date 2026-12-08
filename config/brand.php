@@ -19,4 +19,7 @@ return [
     'mark' => env('BRAND_MARK_URL', '/images/brand/aic-technologies-mark.png'),
 
     'url' => env('BRAND_URL', 'https://aictechnologies.com.au'),
+
+    // The MCP server name AI apps show (the admin server adds " (Admin)").
+    'mcp_name' => env('MCP_SERVER_NAME', 'AIC Technologies Client Knowledge Base System MCP'),
 ];

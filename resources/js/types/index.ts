@@ -40,6 +40,7 @@ export interface Brand {
     logo_dark?: string | null;
     mark?: string | null;
     url?: string | null;
+    mcp_name: string;
 }
 
 export interface SharedData {

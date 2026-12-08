@@ -409,6 +409,7 @@ function KeysWarning({ message }: { message: string }) {
 }
 
 function Mcp({ mcp }: { mcp: Props['mcp'] }) {
+    const { brand } = usePage<SharedData>().props;
     return (
         <div className="space-y-6">
             {!mcp.keys.ok && <KeysWarning message={mcp.keys.message} />}
@@ -423,7 +424,8 @@ function Mcp({ mcp }: { mcp: Props['mcp'] }) {
             >
                 <McpConnect
                     serverUrl={mcp.admin_url}
-                    serverName="KB Admin"
+                    serverName={`${brand.mcp_name} (Admin)`}
+                    cliName="aic-kb-admin"
                     tokens={mcp.tokens}
                     createTokenUrl={route('admin.settings.tokens.store')}
                     revokeTokenUrl={(id) => route('admin.settings.tokens.destroy', id)}
