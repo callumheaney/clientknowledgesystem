@@ -16,7 +16,7 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { useInitials } from '@/hooks/use-initials';
 import { type Organisation, type PortalShell, type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
-import { Building2, ChevronDown, LogOut, Menu, Search, Settings, Shield } from 'lucide-react';
+import { ArrowLeft, Building2, ChevronDown, LogOut, Menu, Search, Settings, Shield } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 
 export function OrganisationMark({ organisation, className = 'size-8' }: { organisation: Organisation; className?: string }) {
@@ -46,6 +46,12 @@ function ViewAsSwitcher({ current, organisations }: { current: Organisation; org
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="max-h-80 w-64 overflow-y-auto">
+                <DropdownMenuItem asChild>
+                    <Link href={route('admin.dashboard')} className="w-full">
+                        <ArrowLeft className="mr-2" /> Back to admin
+                    </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuLabel className="text-muted-foreground text-xs font-normal">Preview the knowledge base as…</DropdownMenuLabel>
                 {organisations.map((org) => (
                     <DropdownMenuItem
