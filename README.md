@@ -103,7 +103,13 @@ With `MAIL_MAILER=log`, login codes appear in `storage/logs/laravel.log`. Sign i
    - `PASSPORT_PRIVATE_KEY` and `PASSPORT_PUBLIC_KEY`: run `php artisan passport:keys` locally and paste the contents of `storage/oauth-private.key` and `storage/oauth-public.key`. Keep these stable: changing them signs everyone out of their AI apps.
 3. Build commands: `composer install --no-dev --optimize-autoloader` and `npm ci && npm run build`.
 4. Deploy commands: `php artisan migrate --force` then `php artisan db:seed --force` (safe to re-run; it only creates the admin and the personal access client if they're missing).
-5. Create your admin from Laravel Cloud's command runner: `php artisan kb:admin you@aictechnologies.com.au --name="Your Name" --password="…"`. Sign in with the password, then set up Postmark under Settings → Email.
+5. Create your admin in the environment's **Commands** tab (or `cloud command:run` with the Laravel Cloud CLI). Prompts don't work there, so put everything on one line:
+
+   ```bash
+   php artisan kb:admin you@aictechnologies.com.au --name="Your Name" --password="a-temporary-password"
+   ```
+
+   Cloud keeps a history of commands it has run, including the password, so treat it as temporary: sign in, change it under Settings → Your password, then set up Postmark under Settings → Email.
 
 ## Tests
 

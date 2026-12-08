@@ -7,6 +7,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Prompts\Exceptions\NonInteractiveValidationException;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\password;
@@ -15,9 +16,9 @@ use function Laravel\Prompts\text;
 /**
  * Create an admin (or promote an existing user) and set their password.
  *
- *   php artisan kb:admin                                  # asks for everything
+ *   php artisan kb:admin                                  # asks for everything (local terminal)
  *   php artisan kb:admin you@example.com --name="You"     # asks for the password
- *   php artisan kb:admin you@example.com --name="You" --password="…"   # non-interactive
+ *   php artisan kb:admin you@example.com --name="You" --password="…"   # no prompts: Laravel Cloud's Commands tab, CI
  */
 class CreateAdmin extends Command
 {
@@ -30,7 +31,31 @@ class CreateAdmin extends Command
 
     protected $description = 'Create an admin user, or make an existing user an admin, and set their password';
 
+    private const USAGE = 'php artisan kb:admin you@example.com --name="Your Name" --password="at-least-12-characters"';
+
     public function handle(): int
+    {
+        try {
+            return $this->createAdmin();
+        } catch (NonInteractiveValidationException) {
+            // Laravel Cloud's Commands tab (and CI) can't answer prompts.
+            $this->components->error('This needs all the details on one line here, for example:');
+            $this->line('  '.self::USAGE);
+
+            return self::FAILURE;
+        }
+    }
+
+    /**
+     * Prompts only work in a real terminal, not in Laravel Cloud's Commands tab.
+     */
+    private function canPrompt(): bool
+    {
+        return $this->input->isInteractive()
+            && (! function_exists('posix_isatty') || @posix_isatty(STDIN));
+    }
+
+    private function createAdmin(): int
     {
         $email = Str::lower(trim((string) ($this->argument('email') ?? text(
             label: 'Email address',
@@ -46,7 +71,7 @@ class CreateAdmin extends Command
 
         $user = User::whereRaw('lower(email) = ?', [$email])->first();
 
-        if ($user && ! $user->isAdmin() && $user->organisation_id && $this->input->isInteractive()
+        if ($user && ! $user->isAdmin() && $user->organisation_id && $this->canPrompt()
             && ! confirm("{$user->email} is a client contact. Make them an admin as well?", default: false)) {
             $this->components->warn('Nothing changed.');
 
@@ -54,14 +79,17 @@ class CreateAdmin extends Command
         }
 
         $name = $this->option('name');
-        if (! $user && blank($name)) {
+        if (! $user && blank($name) && ! $this->canPrompt()) {
+            $name = Str::headline(Str::before($email, '@'));
+        } elseif (! $user && blank($name)) {
             $name = text(label: 'Name', required: true, default: Str::headline(Str::before($email, '@')));
         }
 
         $plain = null;
         if (! $this->option('no-password')) {
-            if ($this->option('password') === null && ! $this->input->isInteractive()) {
-                $this->components->error('Pass --password="…" (or --no-password) when running without prompts.');
+            if ($this->option('password') === null && ! $this->canPrompt()) {
+                $this->components->error('Add --password="…" (or --no-password) when running without prompts, for example:');
+                $this->line('  '.self::USAGE);
 
                 return self::FAILURE;
             }
