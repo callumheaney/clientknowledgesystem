@@ -20,6 +20,13 @@ class MarkdownRendererTest extends TestCase
         $this->assertStringNotContainsString('<img', $html);
     }
 
+    public function test_loom_videos_play_inline(): void
+    {
+        $html = $this->render('{% embed url="https://www.loom.com/share/9916bdc330bb466881d30867148885ab?sid=abc" %}')['html'];
+
+        $this->assertStringContainsString('src="https://www.loom.com/embed/9916bdc330bb466881d30867148885ab?', $html);
+    }
+
     public function test_tables_are_wrapped_so_they_can_scroll_on_small_screens(): void
     {
         $html = $this->render("| Tab | ID |\n|---|---|\n| Job Search | 524 |")['html'];

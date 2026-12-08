@@ -67,7 +67,7 @@ php artisan migrate
 
 ### Embeds
 {% embed url="https://www.youtube.com/watch?v=VIDEO_ID" %}
-YouTube and Vimeo URLs play inline; other URLs show as a link card.
+YouTube, Vimeo and Loom URLs play inline; other URLs show as a link card.
 
 ### Images and GIFs
 Screenshots make guides much easier to follow. Upload each image with the `upload-image` tool (or under Admin → Media) and paste the Markdown it returns on its own line, right after the step it illustrates:

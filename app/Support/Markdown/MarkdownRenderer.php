@@ -18,7 +18,7 @@ use League\CommonMark\Node\StringContainerHelper;
  *
  * Besides GitHub-flavoured Markdown it understands:
  *  - GitBook blocks: {% hint style="info|success|warning|danger" %}, {% tabs %}/{% tab title="" %},
- *    {% stepper %}/{% step %}, {% embed url="" %}
+ *    {% stepper %}/{% step %}, {% embed url="" %} (YouTube, Vimeo and Loom play inline)
  *  - GitHub alerts: > [!NOTE], > [!TIP], > [!IMPORTANT], > [!WARNING], > [!CAUTION]
  *  - Code fences with a title: ```php title="routes/web.php"
  *
@@ -233,6 +233,10 @@ class MarkdownRenderer
 
             if (preg_match('#(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/embed/)([\w-]{6,})#', $url, $yt)) {
                 return $this->placeholder('<div class="kb-embed kb-embed-video"><iframe src="https://www.youtube-nocookie.com/embed/'.e($yt[1]).'" title="YouTube video" loading="lazy" allowfullscreen allow="accelerometer; clipboard-write; encrypted-media; picture-in-picture"></iframe></div>');
+            }
+
+            if (preg_match('#loom\.com/(?:share|embed)/([a-f0-9]{16,64})#i', $url, $lm)) {
+                return $this->placeholder('<div class="kb-embed kb-embed-video"><iframe src="https://www.loom.com/embed/'.e($lm[1]).'?hide_owner=true&hide_share=true&hideEmbedTopBar=true" title="Loom video" loading="lazy" allowfullscreen allow="fullscreen; picture-in-picture"></iframe></div>');
             }
 
             if (preg_match('#vimeo\.com/(\d+)#', $url, $vm)) {
