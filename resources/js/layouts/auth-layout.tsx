@@ -1,4 +1,4 @@
-import AppLogoIcon from '@/components/app-logo-icon';
+import { BrandLogo } from '@/components/brand-logo';
 import { type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
 import { type ReactNode } from 'react';
@@ -19,11 +19,9 @@ export default function AuthLayout({
     return (
         <div className="bg-muted/40 flex min-h-svh flex-col items-center justify-center p-6">
             <div className="w-full max-w-sm">
-                <div className="mb-6 flex items-center justify-center gap-2 font-semibold">
-                    <span className="bg-primary text-primary-foreground grid size-8 place-items-center rounded-lg">
-                        <AppLogoIcon className="size-4.5" />
-                    </span>
-                    {name}
+                <div className="mb-7 flex flex-col items-center gap-2.5">
+                    <BrandLogo className="h-11" />
+                    <span className="text-muted-foreground text-xs font-medium tracking-[0.18em] uppercase">{name}</span>
                 </div>
                 <div className={`bg-card rounded-2xl border p-8 shadow-sm ${cardClassName}`}>
                     {title && (

@@ -34,8 +34,15 @@ export interface NavItem {
     isActive?: boolean;
 }
 
+export interface Brand {
+    name: string;
+    logo?: string | null;
+    url?: string | null;
+}
+
 export interface SharedData {
     name: string;
+    brand: Brand;
     auth: Auth;
     flash: { success?: string | null; token?: string | null };
     ziggy: Config & { location: string };

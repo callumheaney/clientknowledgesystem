@@ -1,4 +1,5 @@
 import AppearanceToggleDropdown from '@/components/appearance-dropdown';
+import { BrandLogo } from '@/components/brand-logo';
 import { FlashToast } from '@/components/flash-toast';
 import { SearchDialog } from '@/components/kb/search-dialog';
 import { SidebarNav } from '@/components/kb/sidebar-nav';
@@ -104,6 +105,22 @@ export function UserMenu() {
     );
 }
 
+function ProvidedBy() {
+    const { brand } = usePage<SharedData>().props;
+
+    return (
+        <a
+            href={brand.url ?? '#'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-muted-foreground hover:text-foreground mt-10 flex flex-col items-start gap-2 border-t px-3 pt-6 text-xs transition-colors"
+        >
+            Provided by
+            <BrandLogo className="h-7 opacity-90" />
+        </a>
+    );
+}
+
 interface PortalLayoutProps {
     shell?: PortalShell;
     children: ReactNode;
@@ -188,8 +205,11 @@ export default function PortalLayout({ shell, children, bare = false }: PortalLa
 
             <div className="mx-auto flex max-w-[90rem]">
                 {!bare && shell && (
-                    <aside className="sticky top-16 hidden h-[calc(100svh-4rem)] w-[17.5rem] shrink-0 overflow-y-auto border-r px-4 py-8 lg:block">
+                    <aside className="sticky top-16 hidden h-[calc(100svh-4rem)] w-[17.5rem] shrink-0 flex-col overflow-y-auto border-r px-4 py-8 lg:flex">
                         <SidebarNav navigation={shell.navigation} />
+                        <div className="mt-auto">
+                            <ProvidedBy />
+                        </div>
                     </aside>
                 )}
 
@@ -201,6 +221,7 @@ export default function PortalLayout({ shell, children, bare = false }: PortalLa
                     <SheetContent side="left" className="w-[18rem] overflow-y-auto p-4 pt-12">
                         <SheetTitle className="sr-only">Navigation</SheetTitle>
                         <SidebarNav navigation={shell.navigation} onNavigate={() => setMenuOpen(false)} />
+                        <ProvidedBy />
                     </SheetContent>
                 </Sheet>
             )}
