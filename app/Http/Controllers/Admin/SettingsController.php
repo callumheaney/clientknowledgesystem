@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\MailSettings;
 use App\Support\McpTokens;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,8 @@ class SettingsController extends Controller
                 'client_url' => route('mcp.client'),
                 'tokens' => McpTokens::list($request->user(), 'admin'),
             ],
+            'mail' => MailSettings::forAdmin(),
+            'hasPassword' => $request->user()->hasPassword(),
         ]);
     }
 
@@ -44,7 +47,7 @@ class SettingsController extends Controller
     {
         abort_if($user->is($request->user()), 422, "You can't remove your own admin access.");
 
-        $user->update(['is_admin' => false]);
+        $user->forceFill(['is_admin' => false, 'password' => null])->save();
         McpTokens::revokeAll($user, 'admin');
 
         if ($user->organisation_id === null) {

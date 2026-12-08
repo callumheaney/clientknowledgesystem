@@ -5,10 +5,14 @@ import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
 import { cn } from '@/lib/utils';
 import { Head, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, Check, LoaderCircle, Mail, MailCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, KeyRound, LoaderCircle, Mail, MailCheck } from 'lucide-react';
 import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 type Step = 'email' | 'code';
+type View = 'password' | Step;
+
+// Left to right: the password panel sits left of the email panel, the code panel to its right.
+const PANELS: View[] = ['password', 'email', 'code'];
 
 interface Props {
     step: Step;
@@ -19,26 +23,33 @@ const SLIDE_MS = 450;
 
 /**
  * Both sign-in steps live on one page so the card stays mounted: submitting the email slides
- * the code panel in from the right, and "Different email" slides back.
+ * the code panel in from the right, and "Different email" slides back. Admins with a password
+ * can slide left to a password panel instead.
  */
 export default function Login({ step, email }: Props) {
     const emailForm = useForm({ email: email ?? '' });
     const codeForm = useForm({ code: '' });
+    const passwordForm = useForm({ email: '', password: '' });
 
     const emailPanel = useRef<HTMLDivElement>(null);
     const codePanel = useRef<HTMLDivElement>(null);
     const emailInput = useRef<HTMLInputElement>(null);
     const codeInput = useRef<HTMLInputElement>(null);
+    const passwordPanel = useRef<HTMLDivElement>(null);
+    const passwordInput = useRef<HTMLInputElement>(null);
 
     const [height, setHeight] = useState<number | undefined>(undefined);
     const [animate, setAnimate] = useState(false);
     const [sentCount, setSentCount] = useState(step === 'code' ? 1 : 0);
     const [shaking, setShaking] = useState(false);
     const [resent, setResent] = useState(false);
+    const [usePassword, setUsePassword] = useState(false);
+
+    const view: View = usePassword ? 'password' : step;
 
     // Size the viewport to the active panel so the card grows or shrinks smoothly.
     useLayoutEffect(() => {
-        const panel = step === 'email' ? emailPanel.current : codePanel.current;
+        const panel = { password: passwordPanel, email: emailPanel, code: codePanel }[view].current;
         if (!panel) return;
 
         const measure = () => setHeight(panel.offsetHeight);
@@ -48,7 +59,7 @@ export default function Login({ step, email }: Props) {
         observer.observe(panel);
 
         return () => observer.disconnect();
-    }, [step]);
+    }, [view]);
 
     // Only animate after the first paint, so landing on either step directly doesn't slide.
     useEffect(() => {
@@ -59,12 +70,19 @@ export default function Login({ step, email }: Props) {
     // Move focus into the new panel once it has slid into view.
     useEffect(() => {
         const timer = window.setTimeout(
-            () => (step === 'code' ? codeInput.current : emailInput.current)?.focus({ preventScroll: true }),
+            () => {
+                if (view === 'password') {
+                    const target = emailForm.data.email ? passwordInput.current : document.getElementById('password-email');
+                    target?.focus({ preventScroll: true });
+                } else {
+                    (view === 'code' ? codeInput : emailInput).current?.focus({ preventScroll: true });
+                }
+            },
             animate ? SLIDE_MS : 0,
         );
         return () => window.clearTimeout(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [step]);
+    }, [view]);
 
     useEffect(() => {
         if (codeForm.errors.code) {
@@ -105,6 +123,20 @@ export default function Login({ step, email }: Props) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [codeForm.data.code]);
 
+    const submitPassword = (event: FormEvent) => {
+        event.preventDefault();
+        // The email field is shared with the email panel.
+        passwordForm.transform((data) => ({ ...data, email: emailForm.data.email }));
+        passwordForm.post(route('login.password'), {
+            preserveState: true,
+            preserveScroll: true,
+            onError: () => {
+                passwordForm.reset('password');
+                passwordInput.current?.focus({ preventScroll: true });
+            },
+        });
+    };
+
     const goBack = () => {
         router.get(route('login'), {}, { preserveState: true, preserveScroll: true });
     };
@@ -124,7 +156,10 @@ export default function Login({ step, email }: Props) {
         );
     };
 
-    const atCode = step === 'code';
+    const atCode = view === 'code';
+    const atEmail = view === 'email';
+    const atPassword = view === 'password';
+    const offset = (PANELS.indexOf(view) * 100) / PANELS.length;
     const digits = codeForm.data.code.replace(/\D/g, '');
     const slide = animate ? 'duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none' : 'transition-none';
 
@@ -133,19 +168,81 @@ export default function Login({ step, email }: Props) {
             <Head title={atCode ? 'Enter your code' : 'Sign in'} />
 
             <div className={cn('-mx-2 -mt-6 -mb-2 overflow-hidden transition-[height]', slide)} style={{ height }}>
-                <div
-                    className={cn('flex w-[200%] items-start transition-transform', slide)}
-                    style={{ transform: atCode ? 'translateX(-50%)' : 'translateX(0)' }}
-                >
+                <div className={cn('flex w-[300%] items-start transition-transform', slide)} style={{ transform: `translateX(-${offset}%)` }}>
+                    {/* Admins: password */}
+                    <div
+                        ref={passwordPanel}
+                        inert={!atPassword}
+                        aria-hidden={!atPassword}
+                        className={cn(
+                            'w-1/3 shrink-0 px-2 pt-6 pb-2 transition-[opacity,scale]',
+                            slide,
+                            atPassword ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
+                        )}
+                    >
+                        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+                            <span className="bg-muted grid size-12 place-items-center rounded-full">
+                                <KeyRound className="size-5" />
+                            </span>
+                            <div className="space-y-1.5">
+                                <h2 className="text-xl font-semibold tracking-tight">Admin sign in</h2>
+                                <p className="text-muted-foreground text-sm">For admins who have set a password.</p>
+                            </div>
+                        </div>
+
+                        <form onSubmit={submitPassword} className="space-y-4">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="password-email">Email address</Label>
+                                <Input
+                                    id="password-email"
+                                    type="email"
+                                    autoComplete="username"
+                                    required
+                                    value={emailForm.data.email}
+                                    onChange={(e) => emailForm.setData('email', e.target.value)}
+                                    placeholder="you@company.com"
+                                />
+                                <InputError message={passwordForm.errors.email} />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="password">Password</Label>
+                                <Input
+                                    ref={passwordInput}
+                                    id="password"
+                                    type="password"
+                                    autoComplete="current-password"
+                                    required
+                                    value={passwordForm.data.password}
+                                    onChange={(e) => passwordForm.setData('password', e.target.value)}
+                                />
+                                <InputError message={passwordForm.errors.password} />
+                            </div>
+                            <Button type="submit" className="w-full" disabled={passwordForm.processing}>
+                                {passwordForm.processing ? <LoaderCircle className="animate-spin" /> : <KeyRound />}
+                                {passwordForm.processing ? 'Signing in…' : 'Sign in'}
+                            </Button>
+                        </form>
+
+                        <div className="text-muted-foreground mt-6 text-center text-sm">
+                            <button
+                                type="button"
+                                onClick={() => setUsePassword(false)}
+                                className="hover:text-foreground inline-flex items-center gap-1 underline-offset-4 hover:underline"
+                            >
+                                Email me a code instead <ArrowRight className="size-3.5" />
+                            </button>
+                        </div>
+                    </div>
+
                     {/* Step 1: email */}
                     <div
                         ref={emailPanel}
-                        inert={atCode}
-                        aria-hidden={atCode}
+                        inert={!atEmail}
+                        aria-hidden={!atEmail}
                         className={cn(
-                            'w-1/2 shrink-0 px-2 pt-6 pb-2 transition-[opacity,scale]',
+                            'w-1/3 shrink-0 px-2 pt-6 pb-2 transition-[opacity,scale]',
                             slide,
-                            atCode ? 'scale-95 opacity-0' : 'scale-100 opacity-100',
+                            atEmail ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
                         )}
                     >
                         <div className="mb-6 space-y-1.5 text-center">
@@ -161,7 +258,7 @@ export default function Login({ step, email }: Props) {
                                     id="email"
                                     type="email"
                                     autoComplete="email"
-                                    autoFocus={!atCode}
+                                    autoFocus={atEmail}
                                     required
                                     value={emailForm.data.email}
                                     onChange={(e) => emailForm.setData('email', e.target.value)}
@@ -178,6 +275,16 @@ export default function Login({ step, email }: Props) {
                                 )}
                             </Button>
                         </form>
+
+                        <div className="text-muted-foreground mt-6 text-center text-sm">
+                            <button
+                                type="button"
+                                onClick={() => setUsePassword(true)}
+                                className="hover:text-foreground inline-flex items-center gap-1 underline-offset-4 hover:underline"
+                            >
+                                <ArrowLeft className="size-3.5" /> Admin? Sign in with a password
+                            </button>
+                        </div>
                     </div>
 
                     {/* Step 2: code */}
@@ -186,7 +293,7 @@ export default function Login({ step, email }: Props) {
                         inert={!atCode}
                         aria-hidden={!atCode}
                         className={cn(
-                            'w-1/2 shrink-0 px-2 pt-6 pb-2 transition-[opacity,scale]',
+                            'w-1/3 shrink-0 px-2 pt-6 pb-2 transition-[opacity,scale]',
                             slide,
                             atCode ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
                         )}

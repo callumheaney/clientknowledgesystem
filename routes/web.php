@@ -11,6 +11,7 @@ Route::middleware('guest')->group(function () {
     Route::post('login', [LoginCodeController::class, 'store'])->name('login.send');
     Route::get('login/verify', [LoginCodeController::class, 'verifyForm'])->name('login.verify');
     Route::post('login/verify', [LoginCodeController::class, 'verify'])->middleware('throttle:10,1')->name('login.check');
+    Route::post('login/password', [LoginCodeController::class, 'password'])->middleware('throttle:10,1')->name('login.password');
 });
 
 Route::post('logout', [LoginCodeController::class, 'destroy'])->middleware('auth')->name('logout');
@@ -49,6 +50,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings');
     Route::post('settings/admins', [Admin\SettingsController::class, 'storeAdmin'])->name('settings.admins.store');
     Route::delete('settings/admins/{user}', [Admin\SettingsController::class, 'destroyAdmin'])->name('settings.admins.destroy');
+    Route::put('settings/mail', [Admin\MailSettingsController::class, 'update'])->name('settings.mail.update');
+    Route::post('settings/mail/test', [Admin\MailSettingsController::class, 'test'])->middleware('throttle:10,1')->name('settings.mail.test');
+    Route::put('settings/password', [Admin\PasswordController::class, 'update'])->name('settings.password.update');
+    Route::delete('settings/password', [Admin\PasswordController::class, 'destroy'])->name('settings.password.destroy');
     Route::post('settings/tokens', [Admin\SettingsController::class, 'createToken'])->name('settings.tokens.store');
     Route::delete('settings/tokens/{token}', [Admin\SettingsController::class, 'revokeToken'])->name('settings.tokens.destroy');
 });

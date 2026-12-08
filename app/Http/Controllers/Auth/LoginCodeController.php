@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -119,6 +120,48 @@ class LoginCodeController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended($user->isAdmin() ? route('admin.dashboard') : route('home'));
+    }
+
+    /**
+     * Password sign-in, for admins who have set a password (`php artisan kb:admin`).
+     * Useful before email is set up, or if email is down.
+     */
+    public function password(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $email = Str::lower(trim($data['email']));
+        $key = 'login-password:'.$email.'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages([
+                'password' => 'Too many attempts. Try again in '.RateLimiter::availableIn($key).' seconds.',
+            ]);
+        }
+
+        $user = User::whereRaw('lower(email) = ?', [$email])->first();
+
+        if (! $user || ! $user->isAdmin() || ! $user->hasPassword() || ! Hash::check($data['password'], $user->password)) {
+            RateLimiter::hit($key, 300);
+
+            throw ValidationException::withMessages(['password' => 'That email and password don\'t match an admin account.']);
+        }
+
+        RateLimiter::clear($key);
+
+        if (Hash::needsRehash($user->password)) {
+            $user->password = $data['password'];
+        }
+
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        Auth::login($user, remember: true);
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('admin.dashboard'));
     }
 
     public function destroy(Request $request): RedirectResponse

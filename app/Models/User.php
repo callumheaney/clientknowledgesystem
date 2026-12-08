@@ -16,6 +16,8 @@ class User extends Authenticatable implements OAuthenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    // `password` is deliberately not fillable: only admins get one, via `php artisan kb:admin`
+    // or the admin settings page, which set it explicitly.
     protected $fillable = [
         'organisation_id',
         'name',
@@ -26,6 +28,7 @@ class User extends Authenticatable implements OAuthenticatable
     ];
 
     protected $hidden = [
+        'password',
         'remember_token',
     ];
 
@@ -41,15 +44,21 @@ class User extends Authenticatable implements OAuthenticatable
             'last_login_at' => 'datetime',
             'is_admin' => 'boolean',
             'mcp_enabled' => 'boolean',
+            'password' => 'hashed',
         ];
     }
 
     /**
-     * Users sign in with emailed codes, so there is no password.
+     * Everyone can sign in with an emailed code; admins can also have a password.
      */
     public function getAuthPassword(): string
     {
-        return '';
+        return (string) $this->password;
+    }
+
+    public function hasPassword(): bool
+    {
+        return filled($this->password);
     }
 
     /**

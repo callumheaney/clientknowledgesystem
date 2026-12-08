@@ -7,7 +7,7 @@ Built with Laravel 13, Inertia 2, React 19, Tailwind 4, Laravel MCP and Laravel 
 ## Features
 
 **Client portal**
-- Passwordless sign-in: enter your email, then the 6-digit code that's emailed to you (15-minute expiry, single use, 5 attempts, rate limited). Unknown emails get the same response, so addresses can't be probed.
+- Passwordless sign-in for everyone: enter your email, then the 6-digit code that's emailed to you (15-minute expiry, single use, 5 attempts, rate limited). Unknown emails get the same response, so addresses can't be probed.
 - GitBook-style layout: sidebar of collections and nested guides, "On this page" outline with scroll-spy, previous/next links, ⌘K / Ctrl K search, "Was this helpful?" feedback, copy-link, light/dark mode, mobile menu.
 - Each organisation gets its own name, logo, accent colour and welcome message.
 - **Settings → AI & MCP:** clients switch MCP access on, then connect Claude (OAuth, signing in with their email code) or create access tokens for other apps. Switching it off revokes every connection.
@@ -18,7 +18,7 @@ Built with Laravel 13, Inertia 2, React 19, Tailwind 4, Laravel MCP and Laravel 
 - Guide editor: Markdown with a toolbar, block inserter, live split preview, draft/published switch, nesting, and full revision history with restore. Edits made over MCP are marked in the history.
 - "Viewing as" switcher to preview the portal exactly as any organisation sees it.
 - Dashboard with recent edits (including AI edits) and reader feedback.
-- Admins management and admin MCP tokens.
+- Settings: Postmark email delivery (with a test send), admins, your own password, and admin MCP tokens.
 
 **Guide formatting** (Markdown plus GitBook blocks)
 
@@ -33,6 +33,24 @@ Built with Laravel 13, Inertia 2, React 19, Tailwind 4, Laravel MCP and Laravel 
 Code fences take an optional title (` ```php title="routes/web.php" `) and get syntax highlighting and a copy button.
 
 Raw HTML in guides is escaped, so content written over MCP can't inject scripts. Rendered HTML and the outline are cached on the guide when it's saved.
+
+## Admins and passwords
+
+Everyone signs in with emailed codes. Admins can also have a password, so you can get in before email is set up (or if it's down): on the sign-in page choose **Admin? Sign in with a password**.
+
+```bash
+php artisan kb:admin                       # asks for email, name and password
+php artisan kb:admin you@example.com --name="You" --password="at-least-12-chars"   # no prompts
+php artisan kb:admin you@example.com --no-password   # admin who only uses emailed codes
+```
+
+Running it for an existing user makes them an admin and sets their password. Admins can change or remove their password under **Admin → Settings → Your password**. Password sign-in is rate limited and only works for admins.
+
+## Email (Postmark)
+
+Under **Admin → Settings → Email**, switch on Postmark and enter the server's **Server API token**, a From address (a verified sender signature or domain in Postmark), a From name and the message stream (`outbound` by default). Email is then sent through Postmark's SMTP server (`smtp.postmarkapp.com:587`, STARTTLS, with the token as username and password). The token is stored encrypted with `APP_KEY` and never sent back to the browser. Use **Send a test email** to check it.
+
+When Postmark is off, the `MAIL_*` values in `.env` are used. If you run a queue worker, restart it after changing email settings.
 
 ## MCP servers
 
@@ -67,7 +85,8 @@ php artisan key:generate
 touch database/database.sqlite
 php artisan migrate
 php artisan passport:keys
-php artisan db:seed                       # first admin (ADMIN_EMAIL) + Passport personal access client
+php artisan db:seed                       # Passport personal access client (+ an admin for ADMIN_EMAIL)
+php artisan kb:admin                      # create your admin with a password
 php artisan db:seed --class=DemoSeeder    # optional: example organisations, contacts and guides
 composer run dev
 ```
@@ -79,11 +98,12 @@ With `MAIL_MAILER=log`, login codes appear in `storage/logs/laravel.log`. Sign i
 1. Create the app from this repo and attach a database (MySQL or Postgres).
 2. Environment variables:
    - `APP_URL` (your real domain; MCP and OAuth URLs are built from it), `APP_TIMEZONE`
-   - `MAIL_MAILER=postmark`, `POSTMARK_API_KEY`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`
+   - Email can be set up in the admin afterwards (Settings → Email). Until then, `MAIL_MAILER=log` is fine.
    - `ADMIN_EMAIL`, `ADMIN_NAME`
    - `PASSPORT_PRIVATE_KEY` and `PASSPORT_PUBLIC_KEY`: run `php artisan passport:keys` locally and paste the contents of `storage/oauth-private.key` and `storage/oauth-public.key`. Keep these stable: changing them signs everyone out of their AI apps.
 3. Build commands: `composer install --no-dev --optimize-autoloader` and `npm ci && npm run build`.
 4. Deploy commands: `php artisan migrate --force` then `php artisan db:seed --force` (safe to re-run; it only creates the admin and the personal access client if they're missing).
+5. Create your admin from Laravel Cloud's command runner: `php artisan kb:admin you@aictechnologies.com.au --name="Your Name" --password="…"`. Sign in with the password, then set up Postmark under Settings → Email.
 
 ## Tests
 
@@ -91,7 +111,7 @@ With `MAIL_MAILER=log`, login codes appear in `storage/logs/laravel.log`. Sign i
 php artisan test
 ```
 
-Covers the email-code login (expiry, reuse, lockout, rate limits), organisation scoping in the portal, search and both MCP servers, admin CRUD and revisions, and the Markdown renderer.
+Covers the email-code and admin password sign-in, the `kb:admin` command, Postmark settings, (expiry, reuse, lockout, rate limits), organisation scoping in the portal, search and both MCP servers, admin CRUD and revisions, and the Markdown renderer.
 
 ## Where things live
 
@@ -100,5 +120,4 @@ Covers the email-code login (expiry, reuse, lockout, rate limits), organisation 
 - `app/Services/GuideWriter.php`: creating and updating guides with revisions, shared by the admin and the admin MCP server
 - `app/Support/Markdown/`: Markdown renderer and code blocks
 - `app/Mcp/`: MCP servers and tools; routes in `routes/ai.php`
-- `public/images/brand/`, `config/brand.php`: AIC Technologies logos (colour, white for dark mode, square mark) and the favicon
 - `resources/js/pages/portal`, `resources/js/pages/admin`: the two UIs
