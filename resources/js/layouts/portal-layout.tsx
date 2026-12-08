@@ -175,7 +175,9 @@ export default function PortalLayout({ shell, children, bare = false }: PortalLa
 
                     <Link href="/" className="flex min-w-0 items-center gap-2.5 lg:w-[15.5rem]">
                         {organisation && <OrganisationMark organisation={organisation} />}
-                        <span className="truncate font-semibold">{organisation?.name ?? name}</span>
+                        <span className="line-clamp-2 text-[0.95rem] leading-tight font-semibold" title={organisation?.name ?? name}>
+                            {organisation?.name ?? name}
+                        </span>
                     </Link>
 
                     {shell && (

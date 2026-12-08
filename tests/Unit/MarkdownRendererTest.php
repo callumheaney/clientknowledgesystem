@@ -20,6 +20,13 @@ class MarkdownRendererTest extends TestCase
         $this->assertStringNotContainsString('<img', $html);
     }
 
+    public function test_tables_are_wrapped_so_they_can_scroll_on_small_screens(): void
+    {
+        $html = $this->render("| Tab | ID |\n|---|---|\n| Job Search | 524 |")['html'];
+
+        $this->assertStringContainsString('<div class="kb-table"><table>', $html);
+    }
+
     public function test_it_renders_gitbook_hints_and_github_alerts(): void
     {
         $html = $this->render("{% hint style=\"warning\" %}\nCareful\n{% endhint %}\n\n> [!TIP]\n> Nice")['html'];

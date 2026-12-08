@@ -26,12 +26,13 @@ function GuideLink({ guide, depth, currentUrl, onNavigate }: { guide: NavGuide; 
                     href={guide.url}
                     prefetch
                     onClick={onNavigate}
-                    className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-1"
+                    className="flex min-w-0 flex-1 items-start gap-2 py-1.5 pr-1"
                     style={{ paddingLeft: `${0.75 + depth * 0.85}rem` }}
                     aria-current={active ? 'page' : undefined}
+                    title={guide.title}
                 >
-                    {guide.icon && <KbIcon name={guide.icon} className="size-4 shrink-0 opacity-70" fallback={false} />}
-                    <span className="truncate">{guide.title}</span>
+                    {guide.icon && <KbIcon name={guide.icon} className="mt-[0.2rem] size-4 shrink-0 opacity-70" fallback={false} />}
+                    <span className="line-clamp-2 leading-snug">{guide.title}</span>
                 </Link>
                 {hasChildren && (
                     <button

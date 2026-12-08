@@ -270,8 +270,22 @@
     cursor: pointer;
 }
 
+/* Screenshots and GIFs on their own line get room to breathe. */
+.kb-prose p:has(> img:only-child),
+.kb-prose .kb-step-body > p:has(> img:only-child) {
+    margin-block: 1.25em;
+}
+.kb-prose p:has(> img:only-child) + p:has(> img:only-child) {
+    margin-top: 0.75em;
+}
+.kb-prose p > img:only-child {
+    display: block;
+}
+
 .kb-prose :not(pre) > code {
     font-family: var(--font-mono);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
     font-size: 0.85em;
     padding: 0.15em 0.4em;
     border-radius: 0.375rem;
@@ -280,15 +294,17 @@
     color: var(--foreground);
 }
 
-.kb-prose table {
-    display: block;
+.kb-prose .kb-table {
     overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+}
+
+.kb-prose table {
     border-collapse: separate;
     border-spacing: 0;
     width: 100%;
     font-size: 0.925rem;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
 }
 
 .kb-prose th {

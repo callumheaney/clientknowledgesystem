@@ -108,6 +108,10 @@ class MarkdownRenderer
                 'symbol' => '#',
                 'title' => 'Link to this section',
             ],
+            'table' => [
+                // Wrapped so the box can scroll sideways on phones while the table fills its width.
+                'wrap' => ['enabled' => true, 'tag' => 'div', 'attributes' => ['class' => 'kb-table']],
+            ],
             'external_link' => [
                 'internal_hosts' => [parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost'],
                 'open_in_new_window' => true,
