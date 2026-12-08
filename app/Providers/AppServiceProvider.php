@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Providers;
+
+use App\Support\Markdown\MarkdownRenderer;
+use App\Support\McpTokens;
+use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\ServiceProvider;
+use Inertia\Inertia;
+use Laravel\Mcp\Server\Registrar;
+use Laravel\Passport\Passport;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(MarkdownRenderer::class);
+    }
+
+    public function boot(): void
+    {
+        Vite::prefetch(concurrency: 3);
+
+        Passport::tokensCan([
+            Registrar::OAUTH_SCOPE => 'Use the knowledge base on your behalf (only what your account can access)',
+            McpTokens::ADMIN_SCOPE => 'Create and edit knowledge base content',
+        ]);
+        Passport::defaultScopes([Registrar::OAUTH_SCOPE]);
+
+        Passport::tokensExpireIn(now()->addDays(30));
+        Passport::refreshTokensExpireIn(now()->addDays(90));
+        Passport::personalAccessTokensExpireIn(now()->addYear());
+
+        // OAuth consent screen shown when a client connects an AI app (e.g. a Claude.ai connector).
+        Passport::authorizationView(fn (array $parameters) => Inertia::render('auth/authorize', [
+            'client' => ['name' => $parameters['client']->name],
+            'scopes' => collect($parameters['scopes'])->map(fn ($scope) => $scope->description)->values(),
+            'request' => [
+                'state' => $parameters['request']->state,
+                'client_id' => $parameters['client']->getKey(),
+                'auth_token' => $parameters['authToken'],
+            ],
+            'csrf' => csrf_token(),
+            'approveUrl' => route('passport.authorizations.approve'),
+            'mcpEnabled' => $parameters['user']->canUseClientMcp() || $parameters['user']->isAdmin(),
+        ])->toResponse($parameters['request']));
+    }
+}
