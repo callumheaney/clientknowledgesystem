@@ -57,7 +57,7 @@ When Postmark is off, the `MAIL_*` values in `.env` are used. If you run a queue
 | Server | URL | Who | Tools |
 |---|---|---|---|
 | AIC Technologies Client Knowledge Base System MCP | `/mcp` | Clients who have switched MCP on (and whose organisation allows it) | `search-guides`, `list-guides`, `get-guide` (read-only, scoped to their organisation, published guides only) |
-| AIC Technologies Client Knowledge Base System MCP (Admin) | `/mcp/admin` | Admins | `get-authoring-guide`, `list-organisations`, `list-collections`, `create-collection`, `update-collection`, `list-guides`, `search-guides`, `get-guide`, `create-guide`, `update-guide`, `delete-guide` |
+| AIC Technologies Client Knowledge Base System MCP (Admin) | `/mcp/admin` | Admins | `get-authoring-guide`, `list-organisations`, `get-organisation`, `create-organisation`, `update-organisation`, `add-contact`, `remove-contact`, `list-collections`, `create-collection`, `update-collection`, `delete-collection`, `list-guides`, `search-guides`, `get-guide`, `create-guide`, `update-guide`, `delete-guide` |
 
 The display name comes from `MCP_SERVER_NAME` (config/brand.php).
 

@@ -34,8 +34,11 @@ interface Props {
 
 const TOOLS = [
     ['get-authoring-guide', 'Formatting reference for hints, tabs, steppers and code'],
-    ['list-organisations', 'Clients and the collections they can see'],
+    ['list-organisations / get-organisation', 'Clients, their contacts and the collections they can see'],
+    ['create-organisation / update-organisation', 'Set up a client (branding, collections, contacts) or change it'],
+    ['add-contact / remove-contact', 'Add or remove the people who can sign in'],
     ['list-collections / create-collection / update-collection', 'Manage sidebar sections and who sees them'],
+    ['delete-collection', 'Remove a collection (refuses if it has guides unless told to delete them)'],
     ['list-guides / search-guides / get-guide', 'Find and read guides, drafts included'],
     ['create-guide / update-guide', 'Write and edit guides (saved as drafts unless told to publish)'],
     ['delete-guide', 'Remove a guide'],

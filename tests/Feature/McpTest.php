@@ -4,12 +4,21 @@ namespace Tests\Feature;
 
 use App\Mcp\Servers\AdminServer;
 use App\Mcp\Servers\KnowledgeBaseServer;
+use App\Mcp\Tools\Admin\AddContact;
 use App\Mcp\Tools\Admin\CreateGuide;
+use App\Mcp\Tools\Admin\CreateOrganisation;
+use App\Mcp\Tools\Admin\DeleteCollection;
+use App\Mcp\Tools\Admin\GetOrganisation;
+use App\Mcp\Tools\Admin\RemoveContact;
 use App\Mcp\Tools\Admin\UpdateGuide;
+use App\Mcp\Tools\Admin\UpdateOrganisation;
 use App\Mcp\Tools\Client\GetGuide;
 use App\Mcp\Tools\Client\ListGuides;
 use App\Mcp\Tools\Client\SearchGuides;
+use App\Models\Collection;
 use App\Models\Guide;
+use App\Models\Organisation;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Passport\Passport;
 use Tests\TestCase;
@@ -81,7 +90,7 @@ class McpTest extends TestCase
         $this->rpc('/mcp/admin', 'tools/list')->assertForbidden();
 
         Passport::actingAs($kb['admin'], ['mcp:use']);
-        $this->rpc('/mcp/admin', 'tools/list')->assertOk()->assertJsonCount(11, 'result.tools');
+        $this->rpc('/mcp/admin', 'tools/list')->assertOk()->assertJsonCount(17, 'result.tools');
     }
 
     public function test_admins_can_create_and_update_guides_over_mcp(): void
@@ -113,5 +122,75 @@ class McpTest extends TestCase
         $kb = $this->knowledgeBase();
 
         AdminServer::actingAs($kb['admin'])->tool(CreateGuide::class, ['collection_id' => 999, 'title' => 'x', 'content' => 'y'])->assertHasErrors();
+    }
+
+    public function test_admins_can_set_up_an_organisation_with_collections_and_contacts(): void
+    {
+        $kb = $this->knowledgeBase();
+        $admin = $kb['admin'];
+        $shared = Collection::where('slug', 'shared')->first();
+
+        AdminServer::actingAs($admin)->tool(CreateOrganisation::class, [
+            'name' => 'Harbour Cafe',
+            'accent_color' => '#0f766e',
+            'collection_ids' => [$shared->id],
+            'contacts' => [['name' => 'Sam', 'email' => 'Sam@Harbour.test'], ['name' => 'Lee', 'email' => 'lee@harbour.test']],
+        ])->assertOk()->assertSee('Harbour Cafe')->assertSee('sam@harbour.test');
+
+        $org = Organisation::where('name', 'Harbour Cafe')->firstOrFail();
+        $this->assertSame('harbour-cafe', $org->slug);
+        $this->assertSame(2, $org->users()->count());
+        $this->assertTrue($org->collections()->whereKey($shared->id)->exists());
+
+        // The new contact sees the shared collection's guides straight away.
+        KnowledgeBaseServer::actingAs(User::where('email', 'sam@harbour.test')->first())
+            ->tool(SearchGuides::class, ['query' => 'router'])->assertSee('Reset your router')->assertDontSee('Acme website editing');
+
+        AdminServer::actingAs($admin)->tool(UpdateOrganisation::class, ['id' => $org->id, 'add_collection_ids' => [$kb['acmeGuide']->collection_id], 'welcome_message' => 'Hi!'])->assertOk();
+        $this->assertSame(2, $org->collections()->count());
+        $this->assertSame('Hi!', $org->fresh()->welcome_message);
+
+        AdminServer::actingAs($admin)->tool(UpdateOrganisation::class, ['id' => $org->id, 'remove_collection_ids' => [$shared->id]])->assertOk();
+        $this->assertSame(1, $org->collections()->count());
+
+        AdminServer::actingAs($admin)->tool(GetOrganisation::class, ['id' => $org->id])->assertSee('lee@harbour.test');
+    }
+
+    public function test_creating_an_organisation_with_a_taken_email_creates_nothing(): void
+    {
+        $kb = $this->knowledgeBase();
+
+        AdminServer::actingAs($kb['admin'])->tool(CreateOrganisation::class, [
+            'name' => 'Dupe Co',
+            'contacts' => [['name' => 'Jo', 'email' => 'JO@acme.test']],
+        ])->assertHasErrors();
+
+        $this->assertFalse(Organisation::where('name', 'Dupe Co')->exists());
+    }
+
+    public function test_admins_can_add_and_remove_contacts(): void
+    {
+        $kb = $this->knowledgeBase();
+        $admin = $kb['admin'];
+
+        AdminServer::actingAs($admin)->tool(AddContact::class, ['organisation_id' => $kb['acme']->id, 'name' => 'Pat', 'email' => 'pat@acme.test'])->assertOk()->assertSee('pat@acme.test');
+        AdminServer::actingAs($admin)->tool(AddContact::class, ['organisation_id' => $kb['acme']->id, 'name' => 'Jo again', 'email' => 'jo@acme.test'])->assertHasErrors();
+
+        // Wrong organisation: not found. Right one, by email: removed.
+        AdminServer::actingAs($admin)->tool(RemoveContact::class, ['organisation_id' => $kb['other']->id, 'contact' => 'pat@acme.test'])->assertHasErrors();
+        AdminServer::actingAs($admin)->tool(RemoveContact::class, ['organisation_id' => $kb['acme']->id, 'contact' => 'PAT@acme.test'])->assertOk();
+        $this->assertFalse(User::where('email', 'pat@acme.test')->exists());
+    }
+
+    public function test_deleting_a_collection_with_guides_needs_confirmation(): void
+    {
+        $kb = $this->knowledgeBase();
+        $collection = $kb['acmeGuide']->collection;
+
+        AdminServer::actingAs($kb['admin'])->tool(DeleteCollection::class, ['id' => $collection->id])->assertHasErrors();
+        $this->assertTrue(Collection::whereKey($collection->id)->exists());
+
+        AdminServer::actingAs($kb['admin'])->tool(DeleteCollection::class, ['id' => $collection->id, 'delete_guides' => true])->assertOk();
+        $this->assertFalse(Collection::whereKey($collection->id)->exists());
     }
 }
